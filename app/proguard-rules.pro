@@ -1,0 +1,1 @@
+# EtzitoMX ProGuard rules
