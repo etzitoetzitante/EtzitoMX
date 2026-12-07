@@ -10,5 +10,6 @@ enum class AppDestination {
     Login,
     Register,
     Recovery,
-    Home
+    Home,
+    Profile
 }
