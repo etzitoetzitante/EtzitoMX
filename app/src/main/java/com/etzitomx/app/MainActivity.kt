@@ -1,6 +1,7 @@
 package com.etzitomx.app
 
 import android.os.Bundle
+import com.etzitomx.app.navigation.AppDestination
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -70,53 +71,51 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppScreen { Welcome, Login, Register, Recovery, Home }
-
 @Composable
 private fun EtzitoMXApp() {
-    var screen by remember { mutableStateOf(AppScreen.Welcome) }
+    var screen by remember { mutableStateOf(AppDestination.Welcome) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         when (screen) {
-            AppScreen.Welcome -> WelcomeScreen(
-                onCreateAccount = { screen = AppScreen.Register },
-                onLogin = { screen = AppScreen.Login }
+            AppDestination.Welcome -> WelcomeScreen(
+                onCreateAccount = { screen = AppDestination.Register },
+                onLogin = { screen = AppDestination.Login }
             )
-            AppScreen.Login -> AuthScreen(
+            AppDestination.Login -> AuthScreen(
                 title = "Qué gusto verte",
                 subtitle = "Inicia sesión para continuar.",
                 submitLabel = "Iniciar sesión",
                 showName = false,
-                onSubmit = { screen = AppScreen.Home },
-                onBack = { screen = AppScreen.Welcome },
-                onOther = { screen = AppScreen.Register },
+                onSubmit = { screen = AppDestination.Home },
+                onBack = { screen = AppDestination.Welcome },
+                onOther = { screen = AppDestination.Register },
                 otherLabel = "Crear una cuenta",
-                onRecovery = { screen = AppScreen.Recovery }
+                onRecovery = { screen = AppDestination.Recovery }
             )
-            AppScreen.Register -> AuthScreen(
+            AppDestination.Register -> AuthScreen(
                 title = "Crea tu cuenta",
                 subtitle = "Tu próximo encuentro empieza aquí.",
                 submitLabel = "Crear cuenta",
                 showName = true,
-                onSubmit = { screen = AppScreen.Home },
-                onBack = { screen = AppScreen.Welcome },
-                onOther = { screen = AppScreen.Login },
+                onSubmit = { screen = AppDestination.Home },
+                onBack = { screen = AppDestination.Welcome },
+                onOther = { screen = AppDestination.Login },
                 otherLabel = "Ya tengo una cuenta",
                 onRecovery = null
             )
-            AppScreen.Recovery -> AuthScreen(
+            AppDestination.Recovery -> AuthScreen(
                 title = "Recuperar acceso",
                 subtitle = "Te ayudaremos a recuperar tu cuenta.",
                 submitLabel = "Enviar instrucciones",
                 showName = false,
                 passwordOnly = false,
-                onSubmit = { screen = AppScreen.Login },
-                onBack = { screen = AppScreen.Login },
-                onOther = { screen = AppScreen.Login },
+                onSubmit = { screen = AppDestination.Login },
+                onBack = { screen = AppDestination.Login },
+                onOther = { screen = AppDestination.Login },
                 otherLabel = "Volver al inicio de sesión",
                 onRecovery = null
             )
-            AppScreen.Home -> PreviewHome(onLogout = { screen = AppScreen.Welcome })
+            AppDestination.Home -> PreviewHome(onLogout = { screen = AppDestination.Welcome })
         }
     }
 }
