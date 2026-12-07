@@ -18,7 +18,8 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Navegación inicial separada en `AppDestination` (todavía provisional).
 - Primera interfaz Compose: bienvenida, inicio de sesión, registro y recuperación de acceso (prototipo visual).
 - Proyecto Supabase creado y tablas base configuradas.
-- La autenticación y las pantallas todavía no están conectadas entre sí.
+- Pantalla inicial de perfil conectada a repositorios Supabase para consultar y editar el perfil, administrar fotografías y generar URLs firmadas temporales.
+- La autenticación de las pantallas de bienvenida/registro/inicio de sesión sigue siendo provisional; no se debe tratar la navegación de demostración como un inicio de sesión real.
 - No se debe tratar la navegación de demostración como un inicio de sesión real.
 
 ## Módulos previstos
