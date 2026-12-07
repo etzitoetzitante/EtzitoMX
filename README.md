@@ -51,6 +51,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/model/PhotoDto.kt`: modelo que refleja la tabla `public.photos`.
 - `data/model/AuthenticatedUser.kt`: modelo mínimo del usuario autenticado.
 - `data/repository/`: contratos e implementaciones Supabase para usuario/sesión, perfiles y metadatos de fotografías.
+- `data/repository/SupabaseProfilePhotoStorageRepository.kt`: carga de imágenes al bucket privado `profile-photos`, rutas separadas por usuario y URLs firmadas temporales.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
@@ -65,6 +66,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 1. Validar la estructura Gradle y la interfaz en CodeAssist.
 2. Conectar el flujo real de registro, inicio de sesión, cierre de sesión y recuperación con Supabase Auth.
 3. Implementar repositorios y pantallas de perfil.
-4. Conectar la carga de archivos de fotografía con el bucket privado y validar sus políticas Storage.
-5. Implementar pantallas de perfil y descubrimiento consumiendo los repositorios.
-6. Implementar conversaciones y mensajes con Realtime.
+4. Integrar el selector de imágenes de Android, compresión y flujo de subida con los repositorios de Storage y fotos.
+5. Revisar las políticas RLS de Storage para garantizar que cada usuario solo gestione sus propios archivos.
+6. Implementar pantallas de perfil y descubrimiento consumiendo los repositorios.
+7. Implementar conversaciones y mensajes con Realtime.
