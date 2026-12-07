@@ -16,12 +16,14 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Modelos Kotlin iniciales para perfiles y fotografías alineados con las tablas existentes.
 - Permiso de Internet y filtro Android para el callback de autenticación.
 - Navegación inicial separada en `AppDestination` (todavía provisional).
-- Primera interfaz Compose: bienvenida, inicio de sesión, registro y recuperación de acceso (prototipo visual).
-- Proyecto Supabase creado y tablas base configuradas.
+- Primera interfaz Compose: bienvenida, inicio de sesión, registro y recuperación de acceso.
+- Proyecto Supabase creado y tablas base configuradas con RLS habilitado.
 - Pantalla inicial de perfil conectada a repositorios Supabase para consultar y editar el perfil, administrar fotografías y generar URLs firmadas temporales.
 - Registro, inicio de sesión, solicitud de recuperación por correo y cierre de sesión conectados al proveedor Email de Supabase Auth. El acceso depende de confirmar el correo cuando la confirmación está activada.
+- El trigger de Supabase crea el registro `profiles` al crear el usuario de Auth y copia el nombre para mostrar desde los metadatos de registro (máximo 60 caracteres).
 - Flujo inicial de restablecimiento de contraseña: el correo redirige al callback Android con `mode=recovery`, se muestra una pantalla para definir y confirmar la nueva contraseña y se actualiza mediante Supabase Auth.
-- Pendiente: probar integralmente el enlace de recuperación, el intercambio PKCE y el cambio de contraseña en Android.
+- Validación del repositorio de autenticación: normaliza correo/nombre y aplica límites básicos de longitud.
+- Pendiente: probar integralmente el registro, enlace de recuperación, intercambio PKCE y cambio de contraseña en Android. El proyecto todavía no se ha compilado ni probado en CodeAssist.
 
 ## Módulos previstos
 - Autenticación por correo y contraseña con verificación de correo.
@@ -58,20 +60,25 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/local/ProfilePhotoUriReader.kt` y `ui/components/ProfilePhotoPickerButton.kt`: selector del sistema Android y lectura/validación de imágenes fuera del hilo principal.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - `ui/profile/MyProfileScreen.kt`: pantalla de perfil propio, edición, galería privada y acciones de administración.
-- `data/repository/SupabaseAuthRepository.kt`: operaciones de registro, acceso, recuperación y cierre de sesión.
+- `data/repository/SupabaseAuthRepository.kt`: operaciones de registro, acceso, recuperación y cierre de sesión con validación de entradas.
+- `supabase/migrations/`: scripts SQL versionados para reproducir cambios de base de datos.
 - El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
 ## Seguridad y privacidad
 - La aplicación será exclusivamente para mayores de 18 años.
 - La ubicación será opcional y no se mostrará la ubicación exacta de una persona.
 - Las tablas expuestas deben conservar Row Level Security (RLS).
+- Los metadatos editables del usuario solo se usan como datos de perfil; nunca para conceder permisos.
 - Nunca incluir claves `service_role` ni secretos de Supabase en la aplicación Android.
 - Las claves públicas/publishable no sustituyen las políticas RLS.
 
 ## Próximos pasos
-1. Validar la estructura Gradle y la interfaz en CodeAssist.
-2. Probar el flujo de recuperación de contraseña, el callback PKCE y el cambio de contraseña desde Android.
-3. Verificar el alta automática del registro `profiles` después de confirmar el correo y completar el perfil inicial.
+1. Clonar el repositorio en CodeAssist desde Android y validar la estructura Gradle.
+2. Probar el registro y confirmar que el nombre se guarda en `profiles`.
+3. Probar el flujo de recuperación, callback PKCE y cambio de contraseña.
 4. Añadir compresión/redimensionado de imágenes antes de subirlas y probar el flujo desde Android.
 5. Implementar descubrimiento consumiendo los perfiles públicos y respetando bloqueos/privacidad.
 6. Implementar conversaciones y mensajes con Realtime.
+
+## Base de datos
+La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. El cambio ya fue aplicado y verificado en el proyecto Supabase conectado. Si se prepara un entorno nuevo, aplica las migraciones en orden mediante el flujo de migraciones de Supabase.
