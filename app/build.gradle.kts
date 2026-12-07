@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -15,6 +17,34 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+
+        val localProperties = Properties().apply {
+            val propertiesFile = rootProject.file("local.properties")
+            if (propertiesFile.exists()) {
+                propertiesFile.inputStream().use { load(it) }
+            }
+        }
+
+        fun quotedBuildConfigValue(value: String): String =
+            "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+        buildConfigField(
+            "String",
+            "SUPABASE_URL",
+            quotedBuildConfigValue(
+                localProperties.getProperty(
+                    "SUPABASE_URL",
+                    "https://jbiytzqfhzvfsexjncyd.supabase.co"
+                )
+            )
+        )
+        buildConfigField(
+            "String",
+            "SUPABASE_PUBLISHABLE_KEY",
+            quotedBuildConfigValue(
+                localProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
+            )
+        )
     }
 
     buildTypes {
@@ -38,6 +68,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -57,6 +88,6 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:storage-kt")
     implementation("io.github.jan-tennert.supabase:realtime-kt")
 
-    // Ktor Android engine used by Supabase
+    // Keep the Ktor version aligned with supabase-kt 3.x.
     implementation("io.ktor:ktor-client-android:3.4.3")
 }
