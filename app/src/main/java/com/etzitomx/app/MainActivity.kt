@@ -60,6 +60,7 @@ private val Violet = Color(0xFF8B5CF6)
 private val Muted = Color(0xFFAAA8B8)
 
 class MainActivity : ComponentActivity() {
+    private var recoveryLinkOpened by mutableStateOf(false)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleAuthIntent(intent)
@@ -75,7 +76,10 @@ class MainActivity : ComponentActivity() {
                     onSurface = Color.White
                 )
             ) {
-                EtzitoMXApp()
+                EtzitoMXApp(
+                    recoveryLinkOpened = recoveryLinkOpened,
+                    onRecoveryHandled = { recoveryLinkOpened = false }
+                )
             }
         }
     }
@@ -87,12 +91,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAuthIntent(intent: Intent?) {
-        if (intent?.data != null) SupabaseClientProvider.client.handleDeeplinks(intent)
+        if (intent?.data != null) {
+            if (intent.data?.getQueryParameter("mode") == "recovery") recoveryLinkOpened = true
+            SupabaseClientProvider.client.handleDeeplinks(intent)
+        }
     }
 }
 
 @Composable
-private fun EtzitoMXApp() {
+private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Unit) {
     val auth = remember { SupabaseAuthRepository() }
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(AppDestination.Welcome) }
@@ -100,11 +107,22 @@ private fun EtzitoMXApp() {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var messageIsError by remember { mutableStateOf(false) }
+    var isChangingPassword by remember { mutableStateOf(false) }
+
+    LaunchedEffect(recoveryLinkOpened) {
+        if (recoveryLinkOpened) {
+            isChangingPassword = true
+            screen = AppDestination.ResetPassword
+        }
+    }
 
     LaunchedEffect(Unit) {
         SupabaseClientProvider.client.gotrue.sessionStatus.collect { status ->
             when (status) {
-                is SessionStatus.Authenticated -> { screen = AppDestination.Home; authReady = true }
+                is SessionStatus.Authenticated -> {
+                    if (!isChangingPassword) screen = AppDestination.Home
+                    authReady = true
+                }
                 SessionStatus.NotAuthenticated -> {
                     if (screen == AppDestination.Home || screen == AppDestination.Profile) screen = AppDestination.Welcome
                     authReady = true
@@ -192,6 +210,19 @@ private fun EtzitoMXApp() {
                 busy = busy
             )
             AppDestination.Profile -> MyProfileScreen(onBack = { screen = AppDestination.Home })
+            AppDestination.ResetPassword -> ResetPasswordScreen(
+                busy = busy,
+                message = message,
+                messageIsError = messageIsError,
+                onSubmit = { newPassword ->
+                    perform({ auth.updatePassword(newPassword) }, "Tu contraseña se actualizó correctamente.") {
+                        isChangingPassword = false
+                        onRecoveryHandled()
+                        screen = AppDestination.Home
+                    }
+                },
+                onMessageClear = { message = null }
+            )
         }
     }
 }
@@ -393,6 +424,42 @@ private fun AuthScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center
         )
+    }
+}
+
+
+@Composable
+private fun ResetPasswordScreen(
+    busy: Boolean,
+    message: String?,
+    messageIsError: Boolean,
+    onSubmit: (String) -> Unit,
+    onMessageClear: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    val valid = password.length >= 8 && password == confirmation
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Center
+    ) {
+        BrandMark()
+        Text("Nueva contraseña", modifier = Modifier.padding(top = 28.dp), fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text("Crea una contraseña nueva para recuperar el acceso a tu cuenta.", modifier = Modifier.padding(top = 8.dp, bottom = 24.dp), color = Muted)
+        FormField(password, { password = it; onMessageClear() }, "Nueva contraseña", KeyboardType.Password, password = true)
+        Spacer(Modifier.height(14.dp))
+        FormField(confirmation, { confirmation = it; onMessageClear() }, "Confirmar contraseña", KeyboardType.Password, password = true)
+        Text("Debe tener al menos 8 caracteres y coincidir en ambos campos.", modifier = Modifier.padding(top = 8.dp), color = Muted, fontSize = 12.sp)
+        message?.let {
+            Text(it, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), color = if (messageIsError) Color(0xFFFF8A8A) else Color(0xFF8DE0AE), fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(22.dp))
+        if (busy) {
+            Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Accent) }
+        } else {
+            PrimaryAction("Guardar nueva contraseña", { onSubmit(password) }, enabled = valid)
+        }
     }
 }
 
