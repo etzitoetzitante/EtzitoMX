@@ -2,6 +2,7 @@ package com.etzitomx.app
 
 import android.os.Bundle
 import com.etzitomx.app.navigation.AppDestination
+import com.etzitomx.app.data.remote.SupabaseClientProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -53,6 +54,9 @@ private val Muted = Color(0xFFAAA8B8)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.data != null) {
+            SupabaseClientProvider.client.handleDeeplinks(intent)
+        }
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
