@@ -10,36 +10,61 @@ class SupabaseAuthRepository(
     private val supabase: SupabaseClient = SupabaseClientProvider.client
 ) {
     suspend fun signUp(email: String, password: String, displayName: String) {
-        require(email.isNotBlank()) { "Escribe tu correo electrónico." }
-        require(password.length >= 8) { "La contraseña debe tener al menos 8 caracteres." }
-        require(displayName.isNotBlank()) { "Escribe tu nombre para mostrar." }
+        val normalizedEmail = email.trim()
+        val normalizedDisplayName = displayName.trim()
+
+        require(normalizedEmail.isNotBlank() && normalizedEmail.contains("@")) {
+            "Escribe un correo electrónico válido."
+        }
+        require(password.length >= MIN_PASSWORD_LENGTH) {
+            "La contraseña debe tener al menos $MIN_PASSWORD_LENGTH caracteres."
+        }
+        require(normalizedDisplayName.isNotBlank()) {
+            "Escribe tu nombre para mostrar."
+        }
+        require(normalizedDisplayName.length <= MAX_DISPLAY_NAME_LENGTH) {
+            "El nombre para mostrar no puede superar $MAX_DISPLAY_NAME_LENGTH caracteres."
+        }
 
         supabase.gotrue.signUpWith(Email, redirectUrl = CALLBACK_URL) {
-            this.email = email.trim()
+            this.email = normalizedEmail
             this.password = password
-            data = buildJsonObject { put("display_name", displayName.trim()) }
+            data = buildJsonObject {
+                put("display_name", normalizedDisplayName)
+            }
         }
     }
 
     suspend fun signIn(email: String, password: String) {
-        require(email.isNotBlank()) { "Escribe tu correo electrónico." }
+        val normalizedEmail = email.trim()
+        require(normalizedEmail.isNotBlank() && normalizedEmail.contains("@")) {
+            "Escribe un correo electrónico válido."
+        }
         require(password.isNotBlank()) { "Escribe tu contraseña." }
+
         supabase.gotrue.loginWith(Email) {
-            this.email = email.trim()
+            this.email = normalizedEmail
             this.password = password
         }
     }
 
     suspend fun sendPasswordRecovery(email: String) {
-        require(email.isNotBlank()) { "Escribe el correo asociado a tu cuenta." }
+        val normalizedEmail = email.trim()
+        require(normalizedEmail.isNotBlank() && normalizedEmail.contains("@")) {
+            "Escribe el correo asociado a tu cuenta."
+        }
+
         supabase.gotrue.sendRecoveryEmail(
-            email = email.trim(),
+            email = normalizedEmail,
             redirectUrl = "$CALLBACK_URL?mode=recovery"
         )
     }
 
     suspend fun updatePassword(newPassword: String) {
-        require(newPassword.length >= 8) { "La contraseña debe tener al menos 8 caracteres." }
+        require(newPassword.length >= MIN_PASSWORD_LENGTH) {
+            "La contraseña debe tener al menos $MIN_PASSWORD_LENGTH caracteres."
+        }
+
         supabase.gotrue.modifyUser {
             password = newPassword
         }
@@ -51,5 +76,7 @@ class SupabaseAuthRepository(
 
     companion object {
         const val CALLBACK_URL = "com.etzitomx.app://login-callback"
+        private const val MIN_PASSWORD_LENGTH = 8
+        private const val MAX_DISPLAY_NAME_LENGTH = 60
     }
 }
