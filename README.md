@@ -49,6 +49,8 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/remote/SupabaseClientProvider.kt`: cliente compartido de Supabase con Auth PKCE, PostgREST, Storage y Realtime.
 - `data/model/ProfileDto.kt`: modelo que refleja la tabla `public.profiles`.
 - `data/model/PhotoDto.kt`: modelo que refleja la tabla `public.photos`.
+- `data/model/AuthenticatedUser.kt`: modelo mínimo del usuario autenticado.
+- `data/repository/`: contratos e implementaciones Supabase para usuario/sesión, perfiles y metadatos de fotografías.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
@@ -63,5 +65,6 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 1. Validar la estructura Gradle y la interfaz en CodeAssist.
 2. Conectar el flujo real de registro, inicio de sesión, cierre de sesión y recuperación con Supabase Auth.
 3. Implementar repositorios y pantallas de perfil.
-4. Conectar fotos con Storage y descubrimiento de perfiles.
-5. Implementar conversaciones y mensajes con Realtime.
+4. Conectar la carga de archivos de fotografía con el bucket privado y validar sus políticas Storage.
+5. Implementar pantallas de perfil y descubrimiento consumiendo los repositorios.
+6. Implementar conversaciones y mensajes con Realtime.
