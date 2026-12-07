@@ -1,9 +1,13 @@
 package com.etzitomx.app
 
 import android.os.Bundle
+import android.content.Intent
 import com.etzitomx.app.navigation.AppDestination
 import com.etzitomx.app.ui.profile.MyProfileScreen
 import com.etzitomx.app.data.remote.SupabaseClientProvider
+import com.etzitomx.app.data.repository.SupabaseAuthRepository
+import io.github.jan.supabase.gotrue.SessionStatus
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -30,6 +35,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,9 +62,7 @@ private val Muted = Color(0xFFAAA8B8)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.data != null) {
-            SupabaseClientProvider.client.handleDeeplinks(intent)
-        }
+        handleAuthIntent(intent)
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -74,53 +79,118 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthIntent(intent)
+    }
+
+    private fun handleAuthIntent(intent: Intent?) {
+        if (intent?.data != null) SupabaseClientProvider.client.handleDeeplinks(intent)
+    }
 }
 
 @Composable
 private fun EtzitoMXApp() {
+    val auth = remember { SupabaseAuthRepository() }
+    val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(AppDestination.Welcome) }
+    var authReady by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var messageIsError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        SupabaseClientProvider.client.gotrue.sessionStatus.collect { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> { screen = AppDestination.Home; authReady = true }
+                SessionStatus.NotAuthenticated -> {
+                    if (screen == AppDestination.Home || screen == AppDestination.Profile) screen = AppDestination.Welcome
+                    authReady = true
+                }
+                SessionStatus.LoadingFromStorage -> authReady = false
+                SessionStatus.NetworkError -> authReady = true
+            }
+        }
+    }
+
+    fun perform(action: suspend () -> Unit, success: String, after: () -> Unit = {}) {
+        scope.launch {
+            busy = true
+            message = null
+            try {
+                action()
+                messageIsError = false
+                message = success
+                after()
+            } catch (error: Exception) {
+                messageIsError = true
+                message = error.message ?: "No se pudo completar la operación."
+            } finally { busy = false }
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-        when (screen) {
+        if (!authReady) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Accent)
+            }
+        } else when (screen) {
             AppDestination.Welcome -> WelcomeScreen(
-                onCreateAccount = { screen = AppDestination.Register },
-                onLogin = { screen = AppDestination.Login }
+                onCreateAccount = { message = null; screen = AppDestination.Register },
+                onLogin = { message = null; screen = AppDestination.Login }
             )
             AppDestination.Login -> AuthScreen(
-                title = "Qué gusto verte",
-                subtitle = "Inicia sesión para continuar.",
-                submitLabel = "Iniciar sesión",
-                showName = false,
-                onSubmit = { screen = AppDestination.Home },
+                title = "Qué gusto verte", subtitle = "Inicia sesión para continuar.",
+                submitLabel = "Iniciar sesión", showName = false, recoveryMode = false,
+                busy = busy, message = message, messageIsError = messageIsError,
+                onClearMessage = { message = null },
+                onSubmit = { email, password, _ ->
+                    perform({ auth.signIn(email, password) }, "Sesión iniciada.") { screen = AppDestination.Home }
+                },
                 onBack = { screen = AppDestination.Welcome },
-                onOther = { screen = AppDestination.Register },
+                onOther = { message = null; screen = AppDestination.Register },
                 otherLabel = "Crear una cuenta",
-                onRecovery = { screen = AppDestination.Recovery }
+                onRecovery = { message = null; screen = AppDestination.Recovery }
             )
             AppDestination.Register -> AuthScreen(
-                title = "Crea tu cuenta",
-                subtitle = "Tu próximo encuentro empieza aquí.",
-                submitLabel = "Crear cuenta",
-                showName = true,
-                onSubmit = { screen = AppDestination.Home },
+                title = "Crea tu cuenta", subtitle = "Tu próximo encuentro empieza aquí.",
+                submitLabel = "Crear cuenta", showName = true, recoveryMode = false,
+                busy = busy, message = message, messageIsError = messageIsError,
+                onClearMessage = { message = null },
+                onSubmit = { email, password, name ->
+                    perform(
+                        { auth.signUp(email, password, name) },
+                        "Te enviamos un correo para confirmar tu cuenta. Confirma tu dirección y después inicia sesión."
+                    ) { screen = AppDestination.Login }
+                },
                 onBack = { screen = AppDestination.Welcome },
-                onOther = { screen = AppDestination.Login },
+                onOther = { message = null; screen = AppDestination.Login },
                 otherLabel = "Ya tengo una cuenta",
                 onRecovery = null
             )
             AppDestination.Recovery -> AuthScreen(
-                title = "Recuperar acceso",
-                subtitle = "Te ayudaremos a recuperar tu cuenta.",
-                submitLabel = "Enviar instrucciones",
-                showName = false,
-                passwordOnly = false,
-                onSubmit = { screen = AppDestination.Login },
+                title = "Recuperar acceso", subtitle = "Te enviaremos instrucciones a tu correo.",
+                submitLabel = "Enviar instrucciones", showName = false, recoveryMode = true,
+                busy = busy, message = message, messageIsError = messageIsError,
+                onClearMessage = { message = null },
+                onSubmit = { email, _, _ ->
+                    perform(
+                        { auth.sendPasswordRecovery(email) },
+                        "Si el correo corresponde a una cuenta, recibirás instrucciones para recuperar el acceso."
+                    )
+                },
                 onBack = { screen = AppDestination.Login },
                 onOther = { screen = AppDestination.Login },
                 otherLabel = "Volver al inicio de sesión",
                 onRecovery = null
             )
-            AppDestination.Home -> PreviewHome(onLogout = { screen = AppDestination.Welcome }, onOpenProfile = { screen = AppDestination.Profile })
+            AppDestination.Home -> PreviewHome(
+                onLogout = { perform({ auth.signOut() }, "Sesión cerrada.") { screen = AppDestination.Welcome } },
+                onOpenProfile = { screen = AppDestination.Profile },
+                busy = busy
+            )
             AppDestination.Profile -> MyProfileScreen(onBack = { screen = AppDestination.Home })
         }
     }
@@ -242,114 +312,86 @@ private fun AuthScreen(
     subtitle: String,
     submitLabel: String,
     showName: Boolean,
-    onSubmit: () -> Unit,
+    recoveryMode: Boolean,
+    busy: Boolean,
+    message: String?,
+    messageIsError: Boolean,
+    onClearMessage: () -> Unit,
+    onSubmit: (String, String, String) -> Unit,
     onBack: () -> Unit,
     onOther: () -> Unit,
     otherLabel: String,
-    onRecovery: (() -> Unit)?,
-    passwordOnly: Boolean = true
+    onRecovery: (() -> Unit)?
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
     var acceptedAge by remember { mutableStateOf(false) }
 
+    val validEmail = email.trim().contains("@") && email.trim().contains(".")
+    val validPassword = password.length >= 8
+    val canSubmit = when {
+        showName -> name.isNotBlank() && validEmail && validPassword && confirmPassword == password && acceptedAge
+        recoveryMode -> validEmail
+        else -> validEmail && password.isNotBlank()
+    }
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 22.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.Start
     ) {
         TextButton(onClick = onBack) { Text("←  Volver", color = Muted) }
         Spacer(Modifier.height(28.dp))
         BrandMark()
-        Text(
-            title,
-            modifier = Modifier.padding(top = 28.dp),
-            fontSize = 29.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            subtitle,
-            modifier = Modifier.padding(top = 8.dp, bottom = 26.dp),
-            color = Muted,
-            fontSize = 15.sp
-        )
+        Text(title, modifier = Modifier.padding(top = 28.dp), fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, modifier = Modifier.padding(top = 8.dp, bottom = 26.dp), color = Muted, fontSize = 15.sp)
 
         if (showName) {
-            FormField(
-                value = name,
-                onValueChange = { name = it },
-                label = "Nombre para mostrar"
-            )
+            FormField(name, { name = it; onClearMessage() }, "Nombre para mostrar")
             Spacer(Modifier.height(14.dp))
         }
+        FormField(email, { email = it; onClearMessage() }, "Correo electrónico", KeyboardType.Email)
 
-        FormField(
-            value = email,
-            onValueChange = { email = it },
-            label = "Correo electrónico",
-            keyboardType = KeyboardType.Email
-        )
-
-        if (passwordOnly) {
+        if (!recoveryMode) {
             Spacer(Modifier.height(14.dp))
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Contraseña") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                shape = RoundedCornerShape(14.dp)
-            )
+            FormField(password, { password = it; onClearMessage() }, "Contraseña", KeyboardType.Password, password = true)
+            if (showName) {
+                Spacer(Modifier.height(14.dp))
+                FormField(confirmPassword, { confirmPassword = it; onClearMessage() }, "Confirmar contraseña", KeyboardType.Password, password = true)
+                Text("Usa al menos 8 caracteres.", modifier = Modifier.padding(top = 7.dp), color = Muted, fontSize = 12.sp)
+            }
         }
 
         if (onRecovery != null) {
-            TextButton(
-                onClick = onRecovery,
-                modifier = Modifier.align(Alignment.End)
-            ) {
+            TextButton(onClick = onRecovery, modifier = Modifier.align(Alignment.End)) {
                 Text("¿Olvidaste tu contraseña?", color = Accent)
             }
         }
-
         if (showName) {
-            Row(
-                modifier = Modifier.padding(top = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked = acceptedAge, onCheckedChange = { acceptedAge = it })
-                Text(
-                    "Confirmo que tengo 18 años o más.",
-                    color = Muted,
-                    fontSize = 13.sp
-                )
+            Row(modifier = Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = acceptedAge, onCheckedChange = { acceptedAge = it; onClearMessage() })
+                Text("Confirmo que tengo 18 años o más.", color = Muted, fontSize = 13.sp)
             }
         }
-
-        val canSubmit = when {
-            showName -> name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && acceptedAge
-            passwordOnly -> email.isNotBlank() && password.isNotBlank()
-            else -> email.isNotBlank()
+        message?.let {
+            Text(it, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), color = if (messageIsError) Color(0xFFFF8A8A) else Color(0xFF8DE0AE), fontSize = 13.sp)
         }
-
         Spacer(Modifier.height(22.dp))
-        PrimaryAction(submitLabel, onSubmit, enabled = canSubmit)
-        TextButton(
-            onClick = onOther,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-        ) {
+        if (busy) {
+            Box(Modifier.fillMaxWidth().height(54.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Accent)
+            }
+        } else {
+            PrimaryAction(submitLabel, { onSubmit(email.trim(), password, name.trim()) }, enabled = canSubmit)
+        }
+        TextButton(onClick = onOther, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(otherLabel, color = Color.White)
         }
         Text(
             "Al continuar aceptas nuestras condiciones y política de privacidad.",
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-            color = Muted,
-            fontSize = 11.sp,
-            textAlign = TextAlign.Center
+            color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center
         )
     }
 }
@@ -359,7 +401,8 @@ private fun FormField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    password: Boolean = false
 ) {
     OutlinedTextField(
         value = value,
@@ -367,6 +410,7 @@ private fun FormField(
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
+        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(14.dp)
     )
@@ -386,33 +430,23 @@ private fun PrimaryAction(label: String, onClick: () -> Unit, enabled: Boolean =
 }
 
 @Composable
-private fun PreviewHome(onLogout: () -> Unit, onOpenProfile: () -> Unit) {
+private fun PreviewHome(onLogout: () -> Unit, onOpenProfile: () -> Unit, busy: Boolean) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Ink)
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(Ink).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         BrandMark()
+        Text("Tu comunidad comienza aquí", modifier = Modifier.padding(top = 22.dp), fontSize = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(
-            "Tu comunidad comienza aquí",
-            modifier = Modifier.padding(top = 22.dp),
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            "Esta es una vista previa. En la siguiente etapa conectaremos tu cuenta, perfiles y descubrimiento con Supabase.",
+            "Tu sesión está conectada con Supabase. Pronto podrás descubrir perfiles y conectar con otras personas.",
             modifier = Modifier.padding(top = 12.dp),
-            color = Muted,
-            textAlign = TextAlign.Center,
-            lineHeight = 22.sp
+            color = Muted, textAlign = TextAlign.Center, lineHeight = 22.sp
         )
+        Spacer(Modifier.height(24.dp))
         PrimaryAction("Mi perfil", onOpenProfile)
-        TextButton(onClick = onLogout, modifier = Modifier.padding(top = 18.dp)) {
-            Text("Volver al inicio", color = Accent)
+        TextButton(onClick = onLogout, enabled = !busy, modifier = Modifier.padding(top = 18.dp)) {
+            Text("Cerrar sesión", color = Accent)
         }
     }
 }
