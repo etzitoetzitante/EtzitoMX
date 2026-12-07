@@ -259,9 +259,16 @@ fun MyProfileScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
                     runProfileAction({
-                        photoCoordinator.hideAndDeletePhoto(selectedPhoto.id)
+                        try {
+                            photoCoordinator.hideAndDeletePhoto(selectedPhoto.id)
+                            photoToDelete = null
+                        } catch (error: Exception) {
+                            // The database row is hidden before Storage deletion; refresh the UI
+                            // even if object cleanup fails, so the now-hidden photo disappears.
+                            try { reloadProfile() } catch (_: Exception) { }
+                            throw error
+                        }
                         reloadProfile()
-                        photoToDelete = null
                     }, "Fotografía eliminada.")
                 }) { Text("Eliminar", color = ProfileAccent) }
             },
