@@ -1,10 +1,8 @@
 package com.etzitomx.app.data.repository
 
 import com.etzitomx.app.data.model.ProfileDto
-import com.etzitomx.app.data.model.ProfileUpdateDto
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.from
 
 class SupabaseProfileRepository(
     private val supabase: SupabaseClient = SupabaseClientProvider.client
@@ -15,7 +13,7 @@ class SupabaseProfileRepository(
 
         return supabase.postgrest["profiles"]
             .select {
-                filter { eq("id", userId) }
+                eq("id", userId)
                 limit(count = 1)
             }
             .decodeList<ProfileDto>()
@@ -31,10 +29,8 @@ class SupabaseProfileRepository(
 
         return supabase.postgrest["profiles"]
             .select {
-                filter {
-                    eq("is_discoverable", true)
-                    neq("id", currentUserId)
-                }
+                eq("is_discoverable", true)
+                neq("id", currentUserId)
                 limit(count = safeLimit)
             }
             .decodeList<ProfileDto>()
@@ -52,14 +48,14 @@ class SupabaseProfileRepository(
         require(bio.length <= 500) { "La descripción no puede superar 500 caracteres." }
 
         supabase.postgrest["profiles"].update(
-            ProfileUpdateDto(
-                username = username,
-                displayName = displayName.trim(),
-                bio = bio.trim(),
-                isDiscoverable = isDiscoverable
-            )
+            {
+                set("username", username)
+                set("display_name", displayName.trim())
+                set("bio", bio.trim())
+                set("is_discoverable", isDiscoverable)
+            }
         ) {
-            filter { eq("id", userId) }
+            eq("id", userId)
         }
     }
 }
