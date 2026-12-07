@@ -24,6 +24,11 @@ class SupabaseProfilePhotoStorageRepository(
         fileExtension: String
     ): UploadedProfilePhoto {
         require(userId.isNotBlank()) { "El ID del usuario es obligatorio." }
+        val authenticatedUserId = supabase.gotrue.currentSessionOrNull()?.user?.id
+            ?: throw IllegalStateException("Inicia sesión para subir fotografías.")
+        require(authenticatedUserId == userId) {
+            "No puedes subir fotografías a la carpeta de otra cuenta."
+        }
         require(imageBytes.isNotEmpty()) { "La fotografía está vacía." }
         require(imageBytes.size <= MAX_IMAGE_BYTES) {
             "La fotografía no puede superar los 10 MB."
@@ -50,6 +55,20 @@ class SupabaseProfilePhotoStorageRepository(
             storagePath = storagePath,
             signedUrl = signedUrl
         )
+    }
+
+    override suspend fun deletePhotoObject(userId: String, storagePath: String) {
+        val authenticatedUserId = supabase.gotrue.currentSessionOrNull()?.user?.id
+            ?: throw IllegalStateException("Inicia sesión para eliminar fotografías.")
+        require(authenticatedUserId == userId) {
+            "No puedes eliminar fotografías de otra cuenta."
+        }
+        require(storagePath.startsWith("$userId/")) {
+            "La fotografía no pertenece a esta cuenta."
+        }
+        require(!storagePath.contains("..")) { "La ruta de la fotografía no es válida." }
+
+        supabase.storage.from(BUCKET_NAME).delete(storagePath)
     }
 
     override suspend fun createTemporaryPhotoUrl(storagePath: String): String {
