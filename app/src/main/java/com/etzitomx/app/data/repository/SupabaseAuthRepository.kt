@@ -32,7 +32,17 @@ class SupabaseAuthRepository(
 
     suspend fun sendPasswordRecovery(email: String) {
         require(email.isNotBlank()) { "Escribe el correo asociado a tu cuenta." }
-        supabase.gotrue.sendRecoveryEmail(email = email.trim())
+        supabase.gotrue.sendRecoveryEmail(
+            email = email.trim(),
+            redirectUrl = "$CALLBACK_URL?mode=recovery"
+        )
+    }
+
+    suspend fun updatePassword(newPassword: String) {
+        require(newPassword.length >= 8) { "La contraseña debe tener al menos 8 caracteres." }
+        supabase.gotrue.modifyUser {
+            password = newPassword
+        }
     }
 
     suspend fun signOut() {
