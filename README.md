@@ -28,6 +28,26 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 ## Desarrollo
 El proyecto está pensado para trabajarse desde Android con CodeAssist. Clona este repositorio y abre la carpeta raíz que contiene `settings.gradle.kts`.
 
+### Configuración local de Supabase
+1. Crea un archivo `local.properties` en la raíz del proyecto (junto a `settings.gradle.kts`).
+2. Añade la URL del proyecto y su clave **publishable**:
+
+```properties
+SUPABASE_URL=https://jbiytzqfhzvfsexjncyd.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_TU_CLAVE
+```
+
+3. Sustituye el valor de ejemplo por la clave publishable de Supabase.
+
+Este archivo está excluido de Git mediante `.gitignore`. La clave publishable está diseñada para aplicaciones cliente, pero la seguridad de los datos depende de RLS. Nunca uses aquí una clave `service_role` o `sb_secret_...`.
+
+### Estructura inicial
+- `data/remote/SupabaseClientProvider.kt`: cliente compartido de Supabase con Auth PKCE, PostgREST, Storage y Realtime.
+- `data/model/ProfileDto.kt`: modelo que refleja la tabla `public.profiles`.
+- `data/model/PhotoDto.kt`: modelo que refleja la tabla `public.photos`.
+- `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
+- El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`.
+
 ## Seguridad y privacidad
 - La aplicación será exclusivamente para mayores de 18 años.
 - La ubicación será opcional y no se mostrará la ubicación exacta de una persona.
