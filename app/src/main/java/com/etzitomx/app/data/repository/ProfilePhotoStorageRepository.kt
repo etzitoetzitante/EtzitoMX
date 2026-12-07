@@ -10,4 +10,5 @@ interface ProfilePhotoStorageRepository {
     ): UploadedProfilePhoto
 
     suspend fun createTemporaryPhotoUrl(storagePath: String): String
+    suspend fun deletePhotoObject(userId: String, storagePath: String)
 }
