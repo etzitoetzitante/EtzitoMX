@@ -14,10 +14,8 @@ class SupabasePhotoRepository(
 
         return supabase.postgrest["photos"]
             .select {
-                filter {
-                    eq("user_id", userId)
-                    eq("is_visible", true)
-                }
+                eq("user_id", userId)
+                eq("is_visible", true)
                 limit(count = 30)
             }
             .decodeList<PhotoDto>()
@@ -49,12 +47,12 @@ class SupabasePhotoRepository(
         require(photoId.isNotBlank()) { "El ID de la fotografía es obligatorio." }
 
         supabase.postgrest["photos"].update(
-            mapOf("is_visible" to false)
-        ) {
-            filter {
-                eq("id", photoId)
-                eq("user_id", userId)
+            {
+                set("is_visible", false)
             }
+        ) {
+            eq("id", photoId)
+            eq("user_id", userId)
         }
     }
 }
