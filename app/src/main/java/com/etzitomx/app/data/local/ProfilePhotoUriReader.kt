@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.etzitomx.app.data.model.ProfilePhotoFile
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Reads an image selected with Android Photo Picker and validates its real file signature.
@@ -11,7 +13,7 @@ import java.io.ByteArrayOutputStream
 object ProfilePhotoUriReader {
     private const val MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
-    fun read(context: Context, uri: Uri): ProfilePhotoFile {
+    suspend fun read(context: Context, uri: Uri): ProfilePhotoFile = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mimeType = resolver.getType(uri)?.lowercase()
             ?: throw IllegalArgumentException("No se pudo identificar el formato de la imagen.")
@@ -44,7 +46,7 @@ object ProfilePhotoUriReader {
             "El contenido del archivo no coincide con su formato de imagen."
         }
 
-        return ProfilePhotoFile(bytes = bytes, extension = extension)
+        ProfilePhotoFile(bytes = bytes, extension = extension)
     }
 
     private fun matchesImageSignature(bytes: ByteArray, extension: String): Boolean {
