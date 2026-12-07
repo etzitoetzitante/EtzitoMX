@@ -19,7 +19,7 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Primera interfaz Compose: bienvenida, inicio de sesión, registro y recuperación de acceso (prototipo visual).
 - Proyecto Supabase creado y tablas base configuradas.
 - Pantalla inicial de perfil conectada a repositorios Supabase para consultar y editar el perfil, administrar fotografías y generar URLs firmadas temporales.
-- La autenticación de las pantallas de bienvenida/registro/inicio de sesión sigue siendo provisional; no se debe tratar la navegación de demostración como un inicio de sesión real.
+- Registro, inicio de sesión, recuperación por correo y cierre de sesión conectados al proveedor Email de Supabase Auth. El acceso depende de confirmar el correo cuando la confirmación está activada.
 
 ## Módulos previstos
 - Autenticación por correo y contraseña con verificación de correo.
@@ -56,6 +56,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/local/ProfilePhotoUriReader.kt` y `ui/components/ProfilePhotoPickerButton.kt`: selector del sistema Android y lectura/validación de imágenes fuera del hilo principal.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - `ui/profile/MyProfileScreen.kt`: pantalla de perfil propio, edición, galería privada y acciones de administración.
+- `data/repository/SupabaseAuthRepository.kt`: operaciones de registro, acceso, recuperación y cierre de sesión.
 - El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
 ## Seguridad y privacidad
