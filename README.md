@@ -50,7 +50,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/model/ProfileDto.kt`: modelo que refleja la tabla `public.profiles`.
 - `data/model/PhotoDto.kt`: modelo que refleja la tabla `public.photos`.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
-- El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`.
+- El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
 ## Seguridad y privacidad
 - La aplicación será exclusivamente para mayores de 18 años.
