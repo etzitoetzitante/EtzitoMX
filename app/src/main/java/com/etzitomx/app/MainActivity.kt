@@ -325,8 +325,14 @@ private fun AuthScreen(
             }
         }
 
+        val canSubmit = when {
+            showName -> name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && acceptedAge
+            passwordOnly -> email.isNotBlank() && password.isNotBlank()
+            else -> email.isNotBlank()
+        }
+
         Spacer(Modifier.height(22.dp))
-        PrimaryAction(submitLabel, onSubmit)
+        PrimaryAction(submitLabel, onSubmit, enabled = canSubmit)
         TextButton(
             onClick = onOther,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
@@ -362,9 +368,10 @@ private fun FormField(
 }
 
 @Composable
-private fun PrimaryAction(label: String, onClick: () -> Unit) {
+private fun PrimaryAction(label: String, onClick: () -> Unit, enabled: Boolean = true) {
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().height(54.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Accent)
