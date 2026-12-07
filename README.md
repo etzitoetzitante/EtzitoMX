@@ -51,7 +51,9 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/model/PhotoDto.kt`: modelo que refleja la tabla `public.photos`.
 - `data/model/AuthenticatedUser.kt`: modelo mínimo del usuario autenticado.
 - `data/repository/`: contratos e implementaciones Supabase para usuario/sesión, perfiles y metadatos de fotografías.
-- `data/repository/SupabaseProfilePhotoStorageRepository.kt`: carga de imágenes al bucket privado `profile-photos`, rutas separadas por usuario y URLs firmadas temporales.
+- `data/repository/SupabaseProfilePhotoStorageRepository.kt`: carga, URL firmada temporal y borrado de imágenes en el bucket privado `profile-photos`; valida que la sesión sea propietaria de la carpeta.
+- `data/repository/ProfilePhotoUploadCoordinator.kt`: coordina la subida en Storage con el registro en `photos` y limpia el objeto si falla el registro.
+- `data/local/ProfilePhotoUriReader.kt` y `ui/components/ProfilePhotoPickerButton.kt`: selector del sistema Android y lectura/validación de imágenes fuera del hilo principal.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - El manifiesto declara acceso a Internet y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
@@ -66,7 +68,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 1. Validar la estructura Gradle y la interfaz en CodeAssist.
 2. Conectar el flujo real de registro, inicio de sesión, cierre de sesión y recuperación con Supabase Auth.
 3. Implementar repositorios y pantallas de perfil.
-4. Integrar el selector de imágenes de Android, compresión y flujo de subida con los repositorios de Storage y fotos.
-5. Revisar las políticas RLS de Storage para garantizar que cada usuario solo gestione sus propios archivos.
+4. Conectar el selector y el coordinador de fotografías con una pantalla de perfil y estados de carga/error.
+5. Añadir compresión/redimensionado de imágenes antes de subirlas y pruebas reales desde Android.
 6. Implementar pantallas de perfil y descubrimiento consumiendo los repositorios.
 7. Implementar conversaciones y mensajes con Realtime.
