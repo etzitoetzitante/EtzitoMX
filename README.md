@@ -20,7 +20,8 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Proyecto Supabase creado y tablas base configuradas.
 - Pantalla inicial de perfil conectada a repositorios Supabase para consultar y editar el perfil, administrar fotografías y generar URLs firmadas temporales.
 - Registro, inicio de sesión, solicitud de recuperación por correo y cierre de sesión conectados al proveedor Email de Supabase Auth. El acceso depende de confirmar el correo cuando la confirmación está activada.
-- Pendiente: pantalla para establecer la nueva contraseña desde el enlace de recuperación y prueba integral del callback en Android.
+- Flujo inicial de restablecimiento de contraseña: el correo redirige al callback Android con `mode=recovery`, se muestra una pantalla para definir y confirmar la nueva contraseña y se actualiza mediante Supabase Auth.
+- Pendiente: probar integralmente el enlace de recuperación, el intercambio PKCE y el cambio de contraseña en Android.
 
 ## Módulos previstos
 - Autenticación por correo y contraseña con verificación de correo.
@@ -69,7 +70,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 
 ## Próximos pasos
 1. Validar la estructura Gradle y la interfaz en CodeAssist.
-2. Completar la pantalla de cambio de contraseña después del enlace de recuperación y probar el callback PKCE en Android.
+2. Probar el flujo de recuperación de contraseña, el callback PKCE y el cambio de contraseña desde Android.
 3. Verificar el alta automática del registro `profiles` después de confirmar el correo y completar el perfil inicial.
 4. Añadir compresión/redimensionado de imágenes antes de subirlas y probar el flujo desde Android.
 5. Implementar descubrimiento consumiendo los perfiles públicos y respetando bloqueos/privacidad.
