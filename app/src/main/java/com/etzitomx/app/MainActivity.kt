@@ -2,6 +2,7 @@ package com.etzitomx.app
 
 import android.os.Bundle
 import com.etzitomx.app.navigation.AppDestination
+import com.etzitomx.app.ui.profile.MyProfileScreen
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -119,7 +120,8 @@ private fun EtzitoMXApp() {
                 otherLabel = "Volver al inicio de sesión",
                 onRecovery = null
             )
-            AppDestination.Home -> PreviewHome(onLogout = { screen = AppDestination.Welcome })
+            AppDestination.Home -> PreviewHome(onLogout = { screen = AppDestination.Welcome }, onOpenProfile = { screen = AppDestination.Profile })
+            AppDestination.Profile -> MyProfileScreen(onBack = { screen = AppDestination.Home })
         }
     }
 }
@@ -384,7 +386,7 @@ private fun PrimaryAction(label: String, onClick: () -> Unit, enabled: Boolean =
 }
 
 @Composable
-private fun PreviewHome(onLogout: () -> Unit) {
+private fun PreviewHome(onLogout: () -> Unit, onOpenProfile: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -408,6 +410,7 @@ private fun PreviewHome(onLogout: () -> Unit) {
             textAlign = TextAlign.Center,
             lineHeight = 22.sp
         )
+        PrimaryAction("Mi perfil", onOpenProfile)
         TextButton(onClick = onLogout, modifier = Modifier.padding(top = 18.dp)) {
             Text("Volver al inicio", color = Accent)
         }
