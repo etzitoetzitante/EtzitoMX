@@ -14,7 +14,7 @@ class SupabaseAuthRepository(
         require(password.length >= 8) { "La contraseña debe tener al menos 8 caracteres." }
         require(displayName.isNotBlank()) { "Escribe tu nombre para mostrar." }
 
-        supabase.gotrue.signUpWith(provider = Email, redirectUrl = CALLBACK_URL) {
+        supabase.gotrue.signUpWith(Email, redirectUrl = CALLBACK_URL) {
             this.email = email.trim()
             this.password = password
             data = buildJsonObject { put("display_name", displayName.trim()) }
