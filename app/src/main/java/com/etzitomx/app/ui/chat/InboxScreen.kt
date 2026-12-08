@@ -93,6 +93,8 @@ fun InboxScreen(
         }
     }
 
+    val totalUnread = conversations.sumOf { it.unreadCount }
+
     Column(
         modifier = Modifier.fillMaxSize().background(InboxBackground).padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
@@ -103,7 +105,12 @@ fun InboxScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Mensajes", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Tus conversaciones privadas", color = InboxMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (totalUnread == 0L) "Tus conversaciones privadas" else "$totalUnread mensajes sin leer",
+                    color = if (totalUnread == 0L) InboxMuted else InboxAccent,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (totalUnread == 0L) FontWeight.Normal else FontWeight.SemiBold
+                )
             }
             TextButton(onClick = onBack) { Text("Volver", color = InboxAccent) }
         }
@@ -193,13 +200,35 @@ fun InboxScreen(
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
-                                Text(
-                                    conversation.lastMessage,
-                                    color = InboxMuted,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        conversation.lastMessage,
+                                        color = if (conversation.unreadCount > 0) Color.White else InboxMuted,
+                                        fontWeight = if (conversation.unreadCount > 0) FontWeight.SemiBold else FontWeight.Normal,
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (conversation.unreadCount > 0) {
+                                        Box(
+                                            modifier = Modifier.background(InboxAccent, RoundedCornerShape(50))
+                                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                if (conversation.unreadCount > 99) "99+" else conversation.unreadCount.toString(),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
                                 conversation.username?.let {
                                     Text("@$it", color = InboxAccent, style = MaterialTheme.typography.labelSmall)
                                 }
