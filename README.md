@@ -24,6 +24,7 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Flujo inicial de restablecimiento de contraseña: el correo redirige al callback Android con `mode=recovery`, se muestra una pantalla para definir y confirmar la nueva contraseña y se actualiza mediante Supabase Auth.
 - Validación del repositorio de autenticación: normaliza correo/nombre y aplica límites básicos de longitud.
 - Pantalla principal de descubrimiento conectada a Supabase: lista perfiles visibles, búsqueda local por nombre/usuario/descripción y filtros de radio cercano (5, 10 y 25 km).
+- Las tarjetas de Descubrir cargan la primera fotografía visible de cada perfil desde el bucket privado mediante URL firmada temporal; si no hay foto disponible, muestran la inicial del nombre.
 - Vista pública de perfiles: al tocar una tarjeta se consultan los datos y las fotos visibles del perfil; las imágenes privadas se muestran mediante URLs firmadas temporales.
 - Favoritos conectados a la tabla `favorites`, con operaciones limitadas por las políticas RLS al usuario autenticado.
 - Acción «Mensaje» que busca o crea una conversación en `conversations`, respetando las políticas de participantes y bloqueos. La interfaz del chat y el envío de mensajes quedan para la siguiente etapa.
@@ -71,7 +72,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/repository/SupabaseDiscoveryRepository.kt`: RPC para guardar/eliminar la ubicación propia y consultar perfiles cercanos.
 - `data/model/NearbyProfileDto.kt`: respuesta de perfiles cercanos con etiqueta de distancia aproximada.
 - `data/location/AndroidLocationProvider.kt`: obtiene una ubicación puntual del dispositivo; no realiza seguimiento en segundo plano.
-- `ui/discovery/DiscoveryScreen.kt`: feed inicial, búsqueda y filtros de radio.
+- `ui/discovery/DiscoveryScreen.kt`: feed, búsqueda, filtros de radio y fotografías de perfil en las tarjetas.
 - `supabase/migrations/`: scripts SQL versionados para reproducir cambios de base de datos.
 - El manifiesto declara acceso a Internet, permisos de ubicación en primer plano (solicitados solo al activar la búsqueda cercana) y el callback `com.etzitomx.app://login-callback`; `MainActivity` entrega los enlaces entrantes al SDK.
 
