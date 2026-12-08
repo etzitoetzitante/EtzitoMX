@@ -1,5 +1,6 @@
--- Optional discovery location. Coordinates are rounded to ~100 m,
--- kept in a private schema, and never returned by the discovery RPC.
+-- Optional discovery location.
+-- Exact coordinates stay in a private schema, are rounded to ~100 m,
+-- and are never returned by the discovery RPC.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS private.user_locations (
@@ -12,7 +13,14 @@ CREATE TABLE IF NOT EXISTS private.user_locations (
 ALTER TABLE private.user_locations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.user_locations FROM PUBLIC, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.set_my_discovery_location(p_latitude double precision, p_longitude double precision)
+CREATE POLICY "Users can access their own discovery location"
+ON private.user_locations
+FOR ALL
+TO authenticated
+USING (user_id = (SELECT auth.uid()))
+WITH CHECK (user_id = (SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION private.set_my_discovery_location(p_latitude double precision, p_longitude double precision)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_user_id uuid := auth.uid();
@@ -21,13 +29,14 @@ BEGIN
   IF p_latitude IS NULL OR p_longitude IS NULL OR p_latitude < -90 OR p_latitude > 90 OR p_longitude < -180 OR p_longitude > 180 THEN
     RAISE EXCEPTION 'Las coordenadas no son válidas.';
   END IF;
+  DELETE FROM private.user_locations WHERE updated_at <= now() - interval '24 hours';
   INSERT INTO private.user_locations(user_id, latitude, longitude, updated_at)
   VALUES (v_user_id, round(p_latitude::numeric, 3)::double precision, round(p_longitude::numeric, 3)::double precision, now())
   ON CONFLICT (user_id) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, updated_at = now();
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.clear_my_discovery_location()
+CREATE OR REPLACE FUNCTION private.clear_my_discovery_location()
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
 DECLARE v_user_id uuid := auth.uid();
@@ -37,7 +46,7 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.discover_nearby_profiles(p_radius_meters integer DEFAULT 25000, p_limit integer DEFAULT 40)
+CREATE OR REPLACE FUNCTION private.discover_nearby_profiles(p_radius_meters integer DEFAULT 25000, p_limit integer DEFAULT 40)
 RETURNS TABLE(id uuid, username text, display_name text, bio text, is_discoverable boolean, created_at timestamptz, updated_at timestamptz, distance_label text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $function$
@@ -82,6 +91,33 @@ BEGIN
   LIMIT v_limit;
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.set_my_discovery_location(p_latitude double precision, p_longitude double precision)
+RETURNS void LANGUAGE sql SECURITY INVOKER SET search_path TO ''
+AS $function$
+  SELECT private.set_my_discovery_location($1, $2);
+$function$;
+
+CREATE OR REPLACE FUNCTION public.clear_my_discovery_location()
+RETURNS void LANGUAGE sql SECURITY INVOKER SET search_path TO ''
+AS $function$
+  SELECT private.clear_my_discovery_location();
+$function$;
+
+CREATE OR REPLACE FUNCTION public.discover_nearby_profiles(p_radius_meters integer DEFAULT 25000, p_limit integer DEFAULT 40)
+RETURNS TABLE(id uuid, username text, display_name text, bio text, is_discoverable boolean, created_at timestamptz, updated_at timestamptz, distance_label text)
+LANGUAGE sql SECURITY INVOKER SET search_path TO ''
+AS $function$
+  SELECT * FROM private.discover_nearby_profiles($1, $2);
+$function$;
+
+REVOKE ALL ON FUNCTION private.set_my_discovery_location(double precision, double precision) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.clear_my_discovery_location() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.discover_nearby_profiles(integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT EXECUTE ON FUNCTION private.set_my_discovery_location(double precision, double precision) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.clear_my_discovery_location() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.discover_nearby_profiles(integer, integer) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.set_my_discovery_location(double precision, double precision) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.clear_my_discovery_location() FROM PUBLIC, anon, authenticated;
