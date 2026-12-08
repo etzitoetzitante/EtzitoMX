@@ -51,13 +51,24 @@ class SupabaseSocialRepository(
 
         if (existing != null) return existing.id
 
-        return supabase.postgrest["conversations"].insert(
-            ConversationInsertDto(
-                userOneId = firstUserId,
-                userTwoId = secondUserId,
-                createdBy = currentUserId
-            )
-        ).decodeSingle<ConversationIdDto>().id
+        return try {
+            supabase.postgrest["conversations"].insert(
+                ConversationInsertDto(
+                    userOneId = firstUserId,
+                    userTwoId = secondUserId,
+                    createdBy = currentUserId
+                )
+            ).decodeSingle<ConversationIdDto>().id
+        } catch (error: Exception) {
+            // If both participants create the chat at once, the unique pair index
+            // lets one insert win; the other client reuses that conversation.
+            val createdByOtherRequest = supabase.postgrest["conversations"].select {
+                eq("user_one_id", firstUserId)
+                eq("user_two_id", secondUserId)
+                limit(count = 1)
+            }.decodeList<ConversationIdDto>().firstOrNull()
+            createdByOtherRequest?.id ?: throw error
+        }
     }
 
     private fun requireCurrentUserId(): String =
