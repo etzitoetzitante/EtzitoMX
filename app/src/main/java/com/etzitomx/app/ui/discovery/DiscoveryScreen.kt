@@ -45,7 +45,7 @@ private data class DiscoveryItem(
 )
 
 @Composable
-fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> Unit, onLogout: () -> Unit, logoutBusy: Boolean) {
+fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> Unit, onOpenInbox: () -> Unit, onLogout: () -> Unit, logoutBusy: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profileRepository = remember { SupabaseProfileRepository() }
@@ -136,6 +136,7 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> 
                 Text("etzitoMX", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text("Descubre nuevas conexiones", color = DiscoveryMuted, style = MaterialTheme.typography.bodySmall)
             }
+            TextButton(onClick = onOpenInbox) { Text("Mensajes", color = DiscoveryAccent) }
             TextButton(onClick = onOpenProfile) { Text("Mi perfil", color = DiscoveryAccent) }
             TextButton(onClick = onLogout, enabled = !logoutBusy) { Text("Salir", color = DiscoveryMuted) }
         }
