@@ -12,5 +12,6 @@ enum class AppDestination {
     Recovery,
     ResetPassword,
     Home,
-    Profile
+    Profile,
+    PublicProfile
 }
