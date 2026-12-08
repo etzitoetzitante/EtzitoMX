@@ -13,5 +13,6 @@ enum class AppDestination {
     ResetPassword,
     Home,
     Profile,
-    PublicProfile
+    PublicProfile,
+    Chat
 }
