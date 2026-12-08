@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +90,7 @@ fun ChatScreen(
                 awaitCancellation()
             } finally {
                 collector.cancel()
-                channel.unsubscribe()
+                supabase.realtime.removeChannel(channel)
             }
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
