@@ -18,7 +18,7 @@ class SupabaseChatRepository(
         return supabase.postgrest["messages"].select {
             eq("conversation_id", conversationId)
             order("created_at", Order.DESCENDING)
-            limit(100)
+            limit(count = 100)
         }.decodeList<ChatMessageDto>().reversed()
     }
 
