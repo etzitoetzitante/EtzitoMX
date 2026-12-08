@@ -153,8 +153,13 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onLogout: () -> Unit, logoutBusy:
                 if (nearbyMode) scope.launch {
                     loading = true
                     errorMessage = null
-                    try { loadAllProfiles() } catch (error: Exception) { errorMessage = error.message }
-                    finally { loading = false }
+                    try {
+                        discoveryRepository.clearMyLocation()
+                        loadAllProfiles()
+                        infoMessage = "Ubicación compartida desactivada y eliminada."
+                    } catch (error: Exception) {
+                        errorMessage = error.message ?: "No se pudo desactivar la ubicación."
+                    } finally { loading = false }
                 }
             }, label = { Text("Todos") })
             FilterChip(selected = nearbyMode, onClick = { requestNearby() }, label = { Text("Cerca de mí") })
