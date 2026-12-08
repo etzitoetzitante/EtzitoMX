@@ -85,7 +85,9 @@ fun ChatScreen(
                 }
             }
             try {
-                channel.subscribe()
+                channel.subscribe(blockUntilSubscribed = true)
+                messages = repository.loadMessages(conversationId)
+                loading = false
                 awaitCancellation()
             } finally {
                 collector.cancel()
