@@ -74,7 +74,7 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - La aplicación será exclusivamente para mayores de 18 años.
 - La ubicación será opcional y solo se solicita al activar «Cerca de mí»; no se solicita permiso de ubicación al iniciar la app.
 - No se solicita ubicación en segundo plano. Las coordenadas se redondean antes de guardarse en el esquema privado y no se devuelven a otros usuarios; la interfaz muestra rangos aproximados.
-- La búsqueda cercana ignora ubicaciones que tengan más de 24 horas; el usuario puede desactivarla y borrar su registro desde la pantalla de descubrimiento.
+- La búsqueda cercana ignora ubicaciones con más de 24 horas. Los registros vencidos se limpian al guardar una nueva ubicación; el usuario también puede borrar el suyo inmediatamente desde descubrimiento. Una tarea periódica de limpieza física queda pendiente.
 - Las tablas expuestas deben conservar Row Level Security (RLS).
 - Los metadatos editables del usuario solo se usan como datos de perfil; nunca para conceder permisos.
 - Nunca incluir claves `service_role` ni secretos de Supabase en la aplicación Android.
@@ -90,4 +90,4 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 7. Implementar conversaciones y mensajes con Realtime.
 
 ## Base de datos
-La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. La migración `supabase/migrations/20261207193000_optional_discovery_location.sql` crea el almacenamiento privado de ubicaciones y las funciones seguras de descubrimiento cercano. Ambos cambios fueron aplicados y verificados en el proyecto Supabase conectado. La tabla de ubicación está en el esquema privado, tiene RLS y no concede lectura directa a clientes; las funciones públicas son invoker y delegan la operación a funciones internas protegidas. Si se prepara un entorno nuevo, aplica las migraciones en orden mediante el flujo de migraciones de Supabase.
+La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. La migración `supabase/migrations/20261207193000_optional_discovery_location.sql` crea el almacenamiento privado de ubicaciones y las funciones seguras de descubrimiento cercano. Ambos cambios fueron aplicados y verificados en el proyecto Supabase conectado. La tabla de ubicación está en el esquema privado, tiene RLS y no concede lectura directa a clientes; las funciones públicas son invoker y delegan la operación a funciones internas protegidas. Nota: estas migraciones complementan el esquema base que ya existe en el proyecto actual; todavía falta versionar en una migración inicial todas las tablas y políticas originales antes de poder reconstruir una base completamente vacía solo desde GitHub.
