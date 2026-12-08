@@ -17,9 +17,9 @@ class SupabaseChatRepository(
         requireConversationId(conversationId)
         return supabase.postgrest["messages"].select {
             eq("conversation_id", conversationId)
-            order("created_at", Order.ASCENDING)
+            order("created_at", Order.DESCENDING)
             limit(100)
-        }.decodeList<ChatMessageDto>()
+        }.decodeList<ChatMessageDto>().reversed()
     }
 
     suspend fun sendMessage(conversationId: String, text: String) {
