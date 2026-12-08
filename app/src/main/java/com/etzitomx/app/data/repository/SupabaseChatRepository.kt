@@ -5,6 +5,8 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class SupabaseChatRepository(
     private val supabase: SupabaseClient = SupabaseClientProvider.client
@@ -20,6 +22,13 @@ class SupabaseChatRepository(
             order("created_at", Order.DESCENDING)
             limit(count = 100)
         }.decodeList<ChatMessageDto>().reversed()
+    }
+
+    suspend fun markConversationRead(conversationId: String) {
+        supabase.postgrest.rpc(
+            function = "mark_conversation_read",
+            parameters = buildJsonObject { put("p_conversation_id", requireConversationId(conversationId)) }
+        )
     }
 
     suspend fun sendMessage(conversationId: String, text: String) {
