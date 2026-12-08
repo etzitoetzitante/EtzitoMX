@@ -169,7 +169,7 @@ fun PublicProfileScreen(
                                 try {
                                     val conversationId = socialRepository.getOrCreateConversation(profileId)
                                     onConversationReady(conversationId)
-                                    infoMessage = "Conversación creada. El chat en tiempo real será la siguiente etapa."
+                                    infoMessage = null
                                 } catch (error: Exception) {
                                     errorMessage = error.message ?: "No se pudo iniciar la conversación."
                                 } finally { actionBusy = false }
