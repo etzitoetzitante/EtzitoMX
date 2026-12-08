@@ -30,18 +30,17 @@ class SupabaseInboxRepository(
         val asFirst = supabase.postgrest["conversations"].select {
             eq("user_one_id", currentUserId)
             order("created_at", Order.DESCENDING)
-            limit(count = 100)
+            limit(count = 40)
         }.decodeList<InboxConversationDto>()
 
         val asSecond = supabase.postgrest["conversations"].select {
             eq("user_two_id", currentUserId)
             order("created_at", Order.DESCENDING)
-            limit(count = 100)
+            limit(count = 40)
         }.decodeList<InboxConversationDto>()
 
         return (asFirst + asSecond)
             .distinctBy { it.id }
-            .sortedByDescending { it.createdAt }
             .map { conversation ->
                 val peerId = if (conversation.userOneId == currentUserId) conversation.userTwoId else conversation.userOneId
                 val profile: ProfileDto? = try { profiles.getProfile(peerId) } catch (_: Exception) { null }
@@ -67,6 +66,7 @@ class SupabaseInboxRepository(
                     photoUrl = photoUrl
                 )
             }
+            .sortedByDescending { it.updatedAt }
     }
 }
 
