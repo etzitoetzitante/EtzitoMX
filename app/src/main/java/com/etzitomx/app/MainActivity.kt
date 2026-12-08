@@ -6,6 +6,7 @@ import com.etzitomx.app.navigation.AppDestination
 import com.etzitomx.app.ui.profile.MyProfileScreen
 import com.etzitomx.app.ui.profile.PublicProfileScreen
 import com.etzitomx.app.ui.chat.ChatScreen
+import com.etzitomx.app.ui.chat.InboxScreen
 import com.etzitomx.app.ui.discovery.DiscoveryScreen
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseAuthRepository
@@ -113,6 +114,7 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
     var isChangingPassword by remember { mutableStateOf(false) }
     var selectedPublicProfileId by remember { mutableStateOf<String?>(null) }
     var activeConversationId by remember { mutableStateOf<String?>(null) }
+    var chatBackDestination by remember { mutableStateOf(AppDestination.PublicProfile) }
 
     LaunchedEffect(recoveryLinkOpened) {
         if (recoveryLinkOpened) {
@@ -129,7 +131,7 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                     authReady = true
                 }
                 SessionStatus.NotAuthenticated -> {
-                    if (screen == AppDestination.Home || screen == AppDestination.Profile || screen == AppDestination.PublicProfile || screen == AppDestination.Chat) screen = AppDestination.Welcome
+                    if (screen == AppDestination.Home || screen == AppDestination.Profile || screen == AppDestination.PublicProfile || screen == AppDestination.Inbox || screen == AppDestination.Chat) screen = AppDestination.Welcome
                     authReady = true
                 }
                 SessionStatus.LoadingFromStorage -> authReady = false
@@ -210,6 +212,7 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                 onRecovery = null
             )
             AppDestination.Home -> DiscoveryScreen(
+                onOpenInbox = { screen = AppDestination.Inbox },
                 onLogout = { perform({ auth.signOut() }, "Sesión cerrada.") { screen = AppDestination.Welcome } },
                 onOpenProfile = { screen = AppDestination.Profile },
                 onOpenPublicProfile = { profileId ->
@@ -225,14 +228,24 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                     onBack = { screen = AppDestination.Home },
                     onConversationReady = { conversationId ->
                         activeConversationId = conversationId
+                        chatBackDestination = AppDestination.PublicProfile
                         screen = AppDestination.Chat
                     }
                 )
             } ?: run { screen = AppDestination.Home }
+            AppDestination.Inbox -> InboxScreen(
+                onBack = { screen = AppDestination.Home },
+                onOpenChat = { conversationId, peerUserId ->
+                    activeConversationId = conversationId
+                    selectedPublicProfileId = peerUserId
+                    chatBackDestination = AppDestination.Inbox
+                    screen = AppDestination.Chat
+                }
+            )
             AppDestination.Chat -> activeConversationId?.let { conversationId ->
                 ChatScreen(
                     conversationId = conversationId,
-                    onBack = { screen = AppDestination.PublicProfile }
+                    onBack = { screen = chatBackDestination }
                 )
             } ?: run { screen = AppDestination.Home }
             AppDestination.ResetPassword -> ResetPasswordScreen(
