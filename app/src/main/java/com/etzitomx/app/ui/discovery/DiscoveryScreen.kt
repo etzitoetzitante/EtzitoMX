@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,9 @@ import com.etzitomx.app.data.location.AndroidLocationProvider
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseDiscoveryRepository
 import com.etzitomx.app.data.repository.SupabaseProfileRepository
+import com.etzitomx.app.data.repository.SupabasePhotoRepository
+import com.etzitomx.app.data.repository.SupabaseProfilePhotoStorageRepository
+import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 private val DiscoveryBackground = Color(0xFF101018)
@@ -219,11 +223,10 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> 
                 items(filteredProfiles, key = { it.id }) { profile ->
                     Card(onClick = { onOpenPublicProfile(profile.id) }, colors = CardDefaults.cardColors(containerColor = DiscoveryPanel), shape = RoundedCornerShape(18.dp)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(DiscoveryAccent, DiscoveryViolet)), CircleShape),
-                                contentAlignment = Alignment.Center) {
-                                Text(profile.displayName.take(1).uppercase().ifBlank { "E" }, color = Color.White,
-                                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            }
+                            DiscoveryProfileAvatar(
+                                profileId = profile.id,
+                                displayName = profile.displayName
+                            )
                             Column(Modifier.weight(1f).padding(start = 13.dp)) {
                                 Text(profile.displayName.ifBlank { "Usuario EtzitoMX" }, color = Color.White, fontWeight = FontWeight.Bold)
                                 Text(profile.username?.let { "@$it" } ?: "Sin nombre de usuario", color = DiscoveryMuted, style = MaterialTheme.typography.bodySmall)
@@ -237,6 +240,49 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> 
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DiscoveryProfileAvatar(
+    profileId: String,
+    displayName: String
+) {
+    val photoRepository = remember { SupabasePhotoRepository() }
+    val storageRepository = remember { SupabaseProfilePhotoStorageRepository() }
+    var photoUrl by remember(profileId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(profileId) {
+        photoUrl = try {
+            val firstVisiblePhoto = photoRepository.getVisiblePhotos(profileId).firstOrNull()
+            firstVisiblePhoto?.let { storageRepository.createTemporaryPhotoUrl(it.storagePath) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    Box(
+        Modifier.size(64.dp).background(
+            Brush.linearGradient(listOf(DiscoveryAccent, DiscoveryViolet)),
+            CircleShape
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (photoUrl != null) {
+            AsyncImage(
+                model = photoUrl,
+                contentDescription = "Foto de perfil",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text(
+                displayName.take(1).uppercase().ifBlank { "E" },
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
