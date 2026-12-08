@@ -24,6 +24,9 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Flujo inicial de restablecimiento de contraseña: el correo redirige al callback Android con `mode=recovery`, se muestra una pantalla para definir y confirmar la nueva contraseña y se actualiza mediante Supabase Auth.
 - Validación del repositorio de autenticación: normaliza correo/nombre y aplica límites básicos de longitud.
 - Pantalla principal de descubrimiento conectada a Supabase: lista perfiles visibles, búsqueda local por nombre/usuario/descripción y filtros de radio cercano (5, 10 y 25 km).
+- Vista pública de perfiles: al tocar una tarjeta se consultan los datos y las fotos visibles del perfil; las imágenes privadas se muestran mediante URLs firmadas temporales.
+- Favoritos conectados a la tabla `favorites`, con operaciones limitadas por las políticas RLS al usuario autenticado.
+- Acción «Mensaje» que busca o crea una conversación en `conversations`, respetando las políticas de participantes y bloqueos. La interfaz del chat y el envío de mensajes quedan para la siguiente etapa.
 - Ubicación cercana opcional: solo se solicita al pulsar «Cerca de mí», se almacena en un esquema privado, se redondea aproximadamente a 100 m y la consulta solo devuelve rangos de distancia, nunca coordenadas. La búsqueda ignora ubicaciones con más de 24 horas.
 - Pendiente: probar integralmente el registro, enlace de recuperación, intercambio PKCE y cambio de contraseña en Android. El proyecto todavía no se ha compilado ni probado en CodeAssist.
 
@@ -62,6 +65,8 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/local/ProfilePhotoUriReader.kt` y `ui/components/ProfilePhotoPickerButton.kt`: selector del sistema Android y lectura/validación de imágenes fuera del hilo principal.
 - `navigation/AppDestination.kt`: destinos iniciales de la interfaz.
 - `ui/profile/MyProfileScreen.kt`: pantalla de perfil propio, edición, galería privada y acciones de administración.
+- `ui/profile/PublicProfileScreen.kt`: perfil público, galería de fotos visibles, favoritos e inicio/preparación de conversación.
+- `data/repository/SupabaseSocialRepository.kt`: favoritos y búsqueda/creación de conversaciones.
 - `data/repository/SupabaseAuthRepository.kt`: operaciones de registro, acceso, recuperación y cierre de sesión con validación de entradas.
 - `data/repository/SupabaseDiscoveryRepository.kt`: RPC para guardar/eliminar la ubicación propia y consultar perfiles cercanos.
 - `data/model/NearbyProfileDto.kt`: respuesta de perfiles cercanos con etiqueta de distancia aproximada.
@@ -85,9 +90,9 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 2. Probar el registro y confirmar que el nombre se guarda en `profiles`.
 3. Probar el flujo de recuperación, callback PKCE y cambio de contraseña.
 4. Probar en Android los permisos de ubicación aproximada, la búsqueda cercana y la desactivación.
-5. Añadir fotografías visibles a las tarjetas de descubrimiento y una vista de perfil público.
+5. Añadir fotografías visibles a las tarjetas de descubrimiento.
 6. Añadir compresión/redimensionado de imágenes antes de subirlas y probar el flujo desde Android.
-7. Implementar conversaciones y mensajes con Realtime.
+7. Crear la interfaz del chat y conectar el envío/recepción de mensajes con Realtime.
 
 ## Base de datos
 La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. La migración `supabase/migrations/20261207193000_optional_discovery_location.sql` crea el almacenamiento privado de ubicaciones y las funciones seguras de descubrimiento cercano. Ambos cambios fueron aplicados y verificados en el proyecto Supabase conectado. La tabla de ubicación está en el esquema privado, tiene RLS y no concede lectura directa a clientes; las funciones públicas son invoker y delegan la operación a funciones internas protegidas. Nota: estas migraciones complementan el esquema base que ya existe en el proyecto actual; todavía falta versionar en una migración inicial todas las tablas y políticas originales antes de poder reconstruir una base completamente vacía solo desde GitHub.
