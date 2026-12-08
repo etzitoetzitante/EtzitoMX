@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ fun InboxScreen(
 ) {
     val repository = remember { SupabaseInboxRepository() }
     val supabase = remember { SupabaseClientProvider.client }
+    val scope = rememberCoroutineScope()
     var conversations by remember { mutableStateOf<List<InboxConversationPreview>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -107,7 +109,13 @@ fun InboxScreen(
         }
 
         errorMessage?.let {
-            Text(it, color = Color(0xFFFF8A8A), modifier = Modifier.padding(top = 10.dp))
+            Column(modifier = Modifier.padding(top = 10.dp)) {
+                Text(it, color = Color(0xFFFF8A8A))
+                TextButton(onClick = {
+                    loading = true
+                    scope.launch { refreshInbox() }
+                }) { Text("Reintentar", color = InboxAccent) }
+            }
         }
 
         if (loading && conversations.isEmpty()) {
