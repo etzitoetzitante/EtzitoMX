@@ -3,6 +3,8 @@
 -- and are never returned by the discovery RPC.
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS private;
+
 CREATE TABLE IF NOT EXISTS private.user_locations (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   latitude double precision NOT NULL CHECK (latitude BETWEEN -90 AND 90),
