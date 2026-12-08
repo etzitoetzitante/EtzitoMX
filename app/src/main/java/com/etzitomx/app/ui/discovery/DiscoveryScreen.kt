@@ -40,7 +40,7 @@ private data class DiscoveryItem(
 )
 
 @Composable
-fun DiscoveryScreen(onOpenProfile: () -> Unit, onLogout: () -> Unit, logoutBusy: Boolean) {
+fun DiscoveryScreen(onOpenProfile: () -> Unit, onOpenPublicProfile: (String) -> Unit, onLogout: () -> Unit, logoutBusy: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profileRepository = remember { SupabaseProfileRepository() }
@@ -217,7 +217,7 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onLogout: () -> Unit, logoutBusy:
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(filteredProfiles, key = { it.id }) { profile ->
-                    Card(colors = CardDefaults.cardColors(containerColor = DiscoveryPanel), shape = RoundedCornerShape(18.dp)) {
+                    Card(onClick = { onOpenPublicProfile(profile.id) }, colors = CardDefaults.cardColors(containerColor = DiscoveryPanel), shape = RoundedCornerShape(18.dp)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(DiscoveryAccent, DiscoveryViolet)), CircleShape),
                                 contentAlignment = Alignment.Center) {
