@@ -14,5 +14,6 @@ enum class AppDestination {
     Home,
     Profile,
     PublicProfile,
+    Inbox,
     Chat
 }
