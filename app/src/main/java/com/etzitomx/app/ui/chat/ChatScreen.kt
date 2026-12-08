@@ -64,11 +64,16 @@ fun ChatScreen(
     var sending by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    suspend fun refreshMessagesAndRead() {
+        messages = repository.loadMessages(conversationId)
+        repository.markConversationRead(conversationId)
+    }
+
     LaunchedEffect(conversationId) {
         loading = true
         errorMessage = null
         try {
-            messages = repository.loadMessages(conversationId)
+            refreshMessagesAndRead()
             val channel = supabase.channel("chat-messages-$conversationId")
             val changes = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
                 table = "messages"
@@ -77,7 +82,7 @@ fun ChatScreen(
             val collector = launch {
                 changes.collect {
                     try {
-                        messages = repository.loadMessages(conversationId)
+                        refreshMessagesAndRead()
                     } catch (error: Exception) {
                         errorMessage = error.message ?: "No se pudieron actualizar los mensajes."
                     }
@@ -85,7 +90,7 @@ fun ChatScreen(
             }
             try {
                 channel.subscribe(blockUntilSubscribed = true)
-                messages = repository.loadMessages(conversationId)
+                refreshMessagesAndRead()
                 loading = false
                 awaitCancellation()
             } finally {
@@ -105,9 +110,7 @@ fun ChatScreen(
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(ChatBackground)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().background(ChatBackground)) {
         Row(
             modifier = Modifier.fillMaxWidth().background(ChatPanel).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -181,7 +184,7 @@ fun ChatScreen(
                         try {
                             repository.sendMessage(conversationId, draft)
                             draft = ""
-                            messages = repository.loadMessages(conversationId)
+                            refreshMessagesAndRead()
                         } catch (error: Exception) {
                             errorMessage = error.message ?: "No se pudo enviar el mensaje."
                         } finally {
