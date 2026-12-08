@@ -27,7 +27,7 @@ EtzitoMX es una aplicación social para conectar personas adultas (+18), con enf
 - Las tarjetas de Descubrir cargan la primera fotografía visible de cada perfil desde el bucket privado mediante URL firmada temporal; si no hay foto disponible, muestran la inicial del nombre.
 - Vista pública de perfiles: al tocar una tarjeta se consultan los datos y las fotos visibles del perfil; las imágenes privadas se muestran mediante URLs firmadas temporales.
 - Favoritos conectados a la tabla `favorites`, con operaciones limitadas por las políticas RLS al usuario autenticado.
-- Acción «Mensaje» que busca o crea una conversación y abre el chat privado. Los mensajes se guardan en `messages` y se reciben en tiempo real mediante Supabase Realtime; RLS limita el acceso a los participantes y bloqueos.
+- Acción «Mensaje» que busca o crea una conversación y abre el chat privado. La bandeja «Mensajes» muestra los contactos, la última comunicación, la fecha y la foto visible; se actualiza al recibir mensajes nuevos. Los mensajes se guardan en `messages` y se reciben en tiempo real mediante Supabase Realtime; RLS limita el acceso a los participantes y bloqueos.
 - Ubicación cercana opcional: solo se solicita al pulsar «Cerca de mí», se almacena en un esquema privado, se redondea aproximadamente a 100 m y la consulta solo devuelve rangos de distancia, nunca coordenadas. La búsqueda ignora ubicaciones con más de 24 horas.
 - Pendiente: probar integralmente el registro, enlace de recuperación, intercambio PKCE y cambio de contraseña en Android. El proyecto todavía no se ha compilado ni probado en CodeAssist.
 
@@ -70,6 +70,8 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 - `data/repository/SupabaseSocialRepository.kt`: favoritos y búsqueda/creación de conversaciones.
 - `data/repository/SupabaseChatRepository.kt`: carga de los últimos 100 mensajes y envío de mensajes privados.
 - `ui/chat/ChatScreen.kt`: interfaz del chat con actualización mediante Supabase Realtime.
+- `data/repository/SupabaseInboxRepository.kt`: reúne conversaciones, último mensaje y datos públicos del contacto.
+- `ui/chat/InboxScreen.kt`: bandeja de conversaciones con fotos visibles y actualización en tiempo real.
 - `data/repository/SupabaseAuthRepository.kt`: operaciones de registro, acceso, recuperación y cierre de sesión con validación de entradas.
 - `data/repository/SupabaseDiscoveryRepository.kt`: RPC para guardar/eliminar la ubicación propia y consultar perfiles cercanos.
 - `data/model/NearbyProfileDto.kt`: respuesta de perfiles cercanos con etiqueta de distancia aproximada.
@@ -96,10 +98,11 @@ Este archivo está excluido de Git mediante `.gitignore`. La clave publishable e
 5. Añadir fotografías visibles a las tarjetas de descubrimiento.
 6. Añadir compresión/redimensionado de imágenes antes de subirlas y probar el flujo desde Android.
 7. Probar el chat con dos cuentas reales y validar el envío/recepción en tiempo real.
-8. Crear una bandeja de conversaciones y añadir paginación histórica, indicadores de lectura y notificaciones.
+8. Probar la bandeja de mensajes y su actualización en tiempo real con dos cuentas.
+9. Añadir paginación histórica, indicadores de lectura, notificaciones y optimizar la consulta de conversaciones.
 
 ## Base de datos
-La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. La migración `supabase/migrations/20261207193000_optional_discovery_location.sql` crea el almacenamiento privado de ubicaciones y las funciones seguras de descubrimiento cercano. Ambos cambios fueron aplicados y verificados en el proyecto Supabase conectado. La tabla de ubicación está en el esquema privado, tiene RLS y no concede lectura directa a clientes; las funciones públicas son invoker y delegan la operación a funciones internas protegidas. Nota: estas migraciones complementan el esquema base que ya existe en el proyecto actual; todavía falta versionar en una migración inicial todas las tablas y políticas originales antes de poder reconstruir una base completamente vacía solo desde GitHub. La migración `supabase/migrations/20261207201500_secure_chat_access.sql` agrega unicidad al par de participantes, limita permisos de las tablas de chat y aplica políticas de lectura que ocultan conversaciones cuando existe un bloqueo.
+La migración `supabase/migrations/20261207180000_handle_new_user_display_name.sql` documenta la función que crea el perfil y copia el nombre para mostrar. La migración `supabase/migrations/20261207193000_optional_discovery_location.sql` crea el almacenamiento privado de ubicaciones y las funciones seguras de descubrimiento cercano. Ambos cambios fueron aplicados y verificados en el proyecto Supabase conectado. La tabla de ubicación está en el esquema privado, tiene RLS y no concede lectura directa a clientes; las funciones públicas son invoker y delegan la operación a funciones internas protegidas. Nota: estas migraciones complementan el esquema base que ya existe en el proyecto actual; todavía falta versionar en una migración inicial todas las tablas y políticas originales antes de poder reconstruir una base completamente vacía solo desde GitHub. La migración `supabase/migrations/20261207201500_secure_chat_access.sql` agrega unicidad al par de participantes, limita permisos de las tablas de chat y aplica políticas de lectura que ocultan conversaciones cuando existe un bloqueo y permite consultar el perfil del otro participante dentro de una conversación aunque no aparezca en Descubrir.
 
 
 ## Chat privado
