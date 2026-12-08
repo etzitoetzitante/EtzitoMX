@@ -35,3 +35,23 @@ using (
       and not private.is_blocked_between(c.user_one_id, c.user_two_id)
   )
 );
+
+-- Allow a participant to view the other participant's profile even when
+-- that profile is not discoverable. Existing block checks still apply.
+drop policy if exists "Users can view profiles of chat participants" on public.profiles;
+create policy "Users can view profiles of chat participants"
+on public.profiles
+for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.conversations c
+    where (
+      (c.user_one_id = profiles.id and c.user_two_id = (select auth.uid()))
+      or
+      (c.user_two_id = profiles.id and c.user_one_id = (select auth.uid()))
+    )
+    and not private.is_blocked_between(c.user_one_id, c.user_two_id)
+  )
+);
