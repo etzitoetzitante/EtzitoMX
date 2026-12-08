@@ -104,7 +104,7 @@ La migración `supabase/migrations/20261207180000_handle_new_user_display_name.s
 - La acción **Mensaje** desde un perfil abre la conversación privada.
 - Los mensajes se guardan en `public.messages` y se consultan por conversación.
 - Supabase Realtime escucha inserciones de mensajes para actualizar la pantalla sin recargar manualmente.
-- La base de datos limita lectura y escritura a los participantes mediante RLS.
+- La base de datos limita lectura y escritura a los participantes mediante RLS; si cualquiera bloquea al otro, la conversación y su historial dejan de ser visibles.
 - El acceso anónimo a `conversations` y `messages` fue revocado; el cliente autenticado solo recibe permisos de lectura e inserción.
 - Un índice único sobre `(user_one_id, user_two_id)` evita conversaciones duplicadas para el par ordenado de usuarios.
 - La pantalla carga hasta los últimos 100 mensajes; paginación histórica, indicadores de lectura, adjuntos, notificaciones push y lista de conversaciones quedan para etapas posteriores.
