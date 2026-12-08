@@ -14,7 +14,8 @@ data class InboxConversationPreview(
     val username: String?,
     val lastMessage: String,
     val updatedAt: String,
-    val photoUrl: String?
+    val photoUrl: String?,
+    val unreadCount: Long
 )
 
 class SupabaseInboxRepository(
@@ -26,6 +27,10 @@ class SupabaseInboxRepository(
     suspend fun loadInbox(): List<InboxConversationPreview> {
         val currentUserId = supabase.gotrue.currentSessionOrNull()?.user?.id
             ?: throw IllegalStateException("Inicia sesión para consultar tus mensajes.")
+
+        val unreadCounts = supabase.postgrest.rpc("get_my_unread_counts")
+            .decodeList<UnreadCountDto>()
+            .associate { it.conversationId to it.unreadCount }
 
         val asFirst = supabase.postgrest["conversations"].select {
             eq("user_one_id", currentUserId)
@@ -63,7 +68,8 @@ class SupabaseInboxRepository(
                     username = profile?.username,
                     lastMessage = latestMessage?.body ?: "Todavía no hay mensajes",
                     updatedAt = latestMessage?.createdAt ?: conversation.createdAt,
-                    photoUrl = photoUrl
+                    photoUrl = photoUrl,
+                    unreadCount = unreadCounts[conversation.id] ?: 0L
                 )
             }
             .sortedByDescending { it.updatedAt }
@@ -82,4 +88,10 @@ private data class InboxConversationDto(
 private data class InboxMessageDto(
     val body: String,
     @SerialName("created_at") val createdAt: String
+)
+
+@Serializable
+private data class UnreadCountDto(
+    @SerialName("conversation_id") val conversationId: String,
+    @SerialName("unread_count") val unreadCount: Long
 )
