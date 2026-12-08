@@ -5,6 +5,7 @@ import android.content.Intent
 import com.etzitomx.app.navigation.AppDestination
 import com.etzitomx.app.ui.profile.MyProfileScreen
 import com.etzitomx.app.ui.profile.PublicProfileScreen
+import com.etzitomx.app.ui.chat.ChatScreen
 import com.etzitomx.app.ui.discovery.DiscoveryScreen
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseAuthRepository
@@ -128,7 +129,7 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                     authReady = true
                 }
                 SessionStatus.NotAuthenticated -> {
-                    if (screen == AppDestination.Home || screen == AppDestination.Profile || screen == AppDestination.PublicProfile) screen = AppDestination.Welcome
+                    if (screen == AppDestination.Home || screen == AppDestination.Profile || screen == AppDestination.PublicProfile || screen == AppDestination.Chat) screen = AppDestination.Welcome
                     authReady = true
                 }
                 SessionStatus.LoadingFromStorage -> authReady = false
@@ -222,7 +223,16 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                 PublicProfileScreen(
                     profileId = profileId,
                     onBack = { screen = AppDestination.Home },
-                    onConversationReady = { conversationId -> activeConversationId = conversationId }
+                    onConversationReady = { conversationId ->
+                        activeConversationId = conversationId
+                        screen = AppDestination.Chat
+                    }
+                )
+            } ?: run { screen = AppDestination.Home }
+            AppDestination.Chat -> activeConversationId?.let { conversationId ->
+                ChatScreen(
+                    conversationId = conversationId,
+                    onBack = { screen = AppDestination.PublicProfile }
                 )
             } ?: run { screen = AppDestination.Home }
             AppDestination.ResetPassword -> ResetPasswordScreen(
