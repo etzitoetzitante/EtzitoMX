@@ -21,8 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.etzitomx.app.data.location.AndroidLocationProvider
-import com.etzitomx.app.data.model.NearbyProfileDto
-import com.etzitomx.app.data.model.ProfileDto
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseDiscoveryRepository
 import com.etzitomx.app.data.repository.SupabaseProfileRepository
@@ -43,11 +41,7 @@ private data class DiscoveryItem(
 )
 
 @Composable
-fun DiscoveryScreen(
-    onOpenProfile: () -> Unit,
-    onLogout: () -> Unit,
-    logoutBusy: Boolean
-) {
+fun DiscoveryScreen(onOpenProfile: () -> Unit, onLogout: () -> Unit, logoutBusy: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profileRepository = remember { SupabaseProfileRepository() }
@@ -78,27 +72,6 @@ fun DiscoveryScreen(
         nearbyMode = true
     }
 
-    LaunchedEffect(userId) {
-        loading = true
-        try {
-            loadAllProfiles()
-        } catch (error: Exception) {
-            errorMessage = error.message ?: "No se pudieron cargar los perfiles."
-        } finally {
-            loading = false
-        }
-    }
-
-    fun requestNearby() {
-        val fineGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (fineGranted || coarseGranted) {
-            scope.launch { shareLocationAndLoad() }
-        } else {
-            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-        }
-    }
-
     suspend fun shareLocationAndLoad() {
         locationBusy = true
         loading = true
@@ -119,7 +92,7 @@ fun DiscoveryScreen(
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
+        ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
@@ -130,23 +103,31 @@ fun DiscoveryScreen(
         }
     }
 
-    val filteredProfiles = profiles.filter { profile ->
-        val query = searchText.trim().lowercase()
-        query.isBlank() ||
-            profile.displayName.lowercase().contains(query) ||
-            profile.username.orEmpty().lowercase().contains(query) ||
-            profile.bio.lowercase().contains(query)
+    fun requestNearby() {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) scope.launch { shareLocationAndLoad() }
+        else locationPermissionLauncher.launch(arrayOf(
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ))
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(DiscoveryBackground)
-            .padding(horizontal = 18.dp, vertical = 14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+    LaunchedEffect(userId) {
+        loading = true
+        try { loadAllProfiles() }
+        catch (error: Exception) { errorMessage = error.message ?: "No se pudieron cargar los perfiles." }
+        finally { loading = false }
+    }
+
+    val filteredProfiles = profiles.filter { profile ->
+        val query = searchText.trim().lowercase()
+        query.isBlank() || profile.displayName.lowercase().contains(query) ||
+            profile.username.orEmpty().lowercase().contains(query) || profile.bio.lowercase().contains(query)
+    }
+
+    Column(Modifier.fillMaxSize().background(DiscoveryBackground).padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("etzitoMX", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 Text("Descubre nuevas conexiones", color = DiscoveryMuted, style = MaterialTheme.typography.bodySmall)
@@ -155,63 +136,43 @@ fun DiscoveryScreen(
             TextButton(onClick = onLogout, enabled = !logoutBusy) { Text("Salir", color = DiscoveryMuted) }
         }
 
-        Text("Descubrir", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+        Text("Descubrir", color = Color.White, style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
 
         OutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text("Buscar nombre o usuario…") },
-            shape = RoundedCornerShape(15.dp),
+            value = searchText, onValueChange = { searchText = it }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, placeholder = { Text("Buscar nombre o usuario…") }, shape = RoundedCornerShape(15.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = DiscoveryAccent,
-                unfocusedBorderColor = Color(0xFF444052),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedPlaceholderColor = DiscoveryMuted,
-                unfocusedPlaceholderColor = DiscoveryMuted
+                focusedBorderColor = DiscoveryAccent, unfocusedBorderColor = Color(0xFF444052),
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedPlaceholderColor = DiscoveryMuted, unfocusedPlaceholderColor = DiscoveryMuted
             )
         )
 
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = !nearbyMode,
-                onClick = {
-                    if (nearbyMode) {
-                        scope.launch {
-                            loading = true
-                            errorMessage = null
-                            try { loadAllProfiles() } catch (error: Exception) { errorMessage = error.message }
-                            finally { loading = false }
-                        }
-                    }
-                },
-                label = { Text("Todos") }
-            )
-            FilterChip(
-                selected = nearbyMode,
-                onClick = { requestNearby() },
-                label = { Text("Cerca de mí") }
-            )
+            FilterChip(selected = !nearbyMode, onClick = {
+                if (nearbyMode) scope.launch {
+                    loading = true
+                    errorMessage = null
+                    try { loadAllProfiles() } catch (error: Exception) { errorMessage = error.message }
+                    finally { loading = false }
+                }
+            }, label = { Text("Todos") })
+            FilterChip(selected = nearbyMode, onClick = { requestNearby() }, label = { Text("Cerca de mí") })
         }
 
         if (nearbyMode) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(5, 10, 25).forEach { km ->
-                    FilterChip(
-                        selected = radiusKm == km,
-                        onClick = {
-                            radiusKm = km
-                            scope.launch {
-                                loading = true
-                                try { loadNearbyProfiles() } catch (error: Exception) { errorMessage = error.message }
-                                finally { loading = false }
-                            }
-                        },
-                        label = { Text("${km} km") }
-                    )
+                    FilterChip(selected = radiusKm == km, onClick = {
+                        radiusKm = km
+                        scope.launch {
+                            loading = true
+                            errorMessage = null
+                            try { loadNearbyProfiles() } catch (error: Exception) { errorMessage = error.message }
+                            finally { loading = false }
+                        }
+                    }, label = { Text("${km} km") })
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
@@ -227,7 +188,10 @@ fun DiscoveryScreen(
                     }
                 }) { Text("Desactivar", color = DiscoveryAccent) }
             }
-            Text("Solo se guarda una ubicación aproximada, se usa para ordenar perfiles y caduca para las búsquedas después de 24 horas.", color = DiscoveryMuted, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "La ubicación se redondea para proteger tu privacidad. Se utiliza solo para la búsqueda cercana y deja de aparecer en resultados después de 24 horas.",
+                color = DiscoveryMuted, style = MaterialTheme.typography.bodySmall
+            )
         }
 
         errorMessage?.let { Text(it, color = Color(0xFFFF8A8A), modifier = Modifier.padding(top = 8.dp)) }
@@ -247,20 +211,12 @@ fun DiscoveryScreen(
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(filteredProfiles, key = { it.id }) { profile ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = DiscoveryPanel),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
+                    Card(colors = CardDefaults.cardColors(containerColor = DiscoveryPanel), shape = RoundedCornerShape(18.dp)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier.size(54.dp).background(Brush.linearGradient(listOf(DiscoveryAccent, DiscoveryViolet)), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(DiscoveryAccent, DiscoveryViolet)), CircleShape),
+                                contentAlignment = Alignment.Center) {
                                 Text(profile.displayName.take(1).uppercase().ifBlank { "E" }, color = Color.White,
                                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             }
