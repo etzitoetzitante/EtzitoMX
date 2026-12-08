@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.content.Intent
 import com.etzitomx.app.navigation.AppDestination
 import com.etzitomx.app.ui.profile.MyProfileScreen
+import com.etzitomx.app.ui.discovery.DiscoveryScreen
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseAuthRepository
 import io.github.jan.supabase.gotrue.SessionStatus
@@ -204,10 +205,10 @@ private fun EtzitoMXApp(recoveryLinkOpened: Boolean, onRecoveryHandled: () -> Un
                 otherLabel = "Volver al inicio de sesión",
                 onRecovery = null
             )
-            AppDestination.Home -> PreviewHome(
+            AppDestination.Home -> DiscoveryScreen(
                 onLogout = { perform({ auth.signOut() }, "Sesión cerrada.") { screen = AppDestination.Welcome } },
                 onOpenProfile = { screen = AppDestination.Profile },
-                busy = busy
+                logoutBusy = busy
             )
             AppDestination.Profile -> MyProfileScreen(onBack = { screen = AppDestination.Home })
             AppDestination.ResetPassword -> ResetPasswordScreen(
