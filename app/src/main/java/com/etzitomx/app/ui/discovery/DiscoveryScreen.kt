@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.etzitomx.app.data.location.AndroidLocationProvider
 import com.etzitomx.app.data.remote.SupabaseClientProvider
 import com.etzitomx.app.data.repository.SupabaseDiscoveryRepository
@@ -104,8 +103,8 @@ fun DiscoveryScreen(onOpenProfile: () -> Unit, onLogout: () -> Unit, logoutBusy:
     }
 
     fun requestNearby() {
-        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (fine || coarse) scope.launch { shareLocationAndLoad() }
         else locationPermissionLauncher.launch(arrayOf(
             Manifest.permission.ACCESS_COARSE_LOCATION,
